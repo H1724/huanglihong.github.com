@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>今日摸鱼运势 · 打工人玄学中心</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  :root {
+    --ink: #f6efe7;
+    --muted: #a89d92;
+    --gold: #ffc857;
+    --hot: #ff7a59;
+  }
+
+  html, body { height: 100%; }
+
+  body {
+    font-family: "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", system-ui, sans-serif;
+    background:
+      radial-gradient(circle at 15% 10%, rgba(255, 122, 89, .22), transparent 45%),
+      radial-gradient(circle at 85% 85%, rgba(255, 200, 87, .16), transparent 45%),
+      #131010;
+    color: var(--ink);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    min-height: 100%;
+    overflow-x: hidden;
+  }
+
+  /* ---------- 背景漂浮 emoji ---------- */
+  .floaty {
+    position: fixed;
+    font-size: 28px;
+    opacity: .13;
+    animation: drift 14s ease-in-out infinite;
+    pointer-events: none;
+    user-select: none;
+  }
+  @keyframes drift {
+    0%, 100% { transform: translateY(0) rotate(-6deg); }
+    50%      { transform: translateY(-38px) rotate(8deg); }
+  }
+
+  /* ---------- 计时器 ---------- */
+  .timer {
+    position: fixed;
+    top: 20px; right: 22px;
+    font-size: 13px;
+    color: var(--muted);
+    letter-spacing: .5px;
+    background: rgba(255,255,255,.04);
+    border: 1px solid rgba(255,255,255,.07);
+    padding: 7px 14px;
+    border-radius: 999px;
+    backdrop-filter: blur(8px);
+    z-index: 20;
+  }
+  .timer b { color: var(--gold); font-variant-numeric: tabular-nums; }
+
+  /* ---------- 主卡片 ---------- */
+  .card {
+    width: 100%;
+    max-width: 560px;
+    background: linear-gradient(160deg, rgba(255,255,255,.075), rgba(255,255,255,.025));
+    border: 1px solid rgba(255,255,255,.09);
+    border-radius: 30px;
+    padding: 42px 38px 34px;
+    box-shadow: 0 30px 80px rgba(0,0,0,.55), inset 0 1px 0 rgba(255,255,255,.06);
+    backdrop-filter: blur(16px);
+    text-align: center;
+    position: relative;
+    z-index: 10;
+  }
+
+  .badge {
+    display: inline-block;
+    font-size:12px;
+    letter-spacing: 2px;
+    color: var(--gold);
+    border: 1px solid rgba(255,200,87,.35);
+    border-radius: 999px;
+    padding: 5px 14px;
+    margin-bottom: 20px;
+  }
+
+  h1 {
+    font-size: 30px;
+    line-height: 1.35;
+    font-weight: 800;
+    letter-spacing: 1px;
+  }
+  h1 em {
+    font-style: normal;
+    background: linear-gradient(100deg, #ffc857, #ff7a59 60%, #ff9f43);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+  }
+
+  .sub {
+    margin-top: 12px;
+    font-size: 14px;
+    color: var(--muted);
+    line-height: 1.7;
+  }
+
+  /* ---------- 结果区 ---------- */
+  .result {
+    margin-top: 26px;
+    min-height: 0;
+    max-height: 0;
+    overflow: hidden;
+    opacity: 0;
+    transition: max-height .7s cubic-bezier(.2,.8,.2,1), opacity .5s, margin-top .5s;
+  }
+  .result.show { max-height: 900px; opacity: 1; margin-top: 26px; }
+
+  .level {
+    font-size: 44px;
+    font-weight: 900;
+    letter-spacing: 4px;
+    line-height: 1.2;
+    text-shadow: 0 6px 30px rgba(255,200,87,.35);
+  }
+  .level.rolling { color: var(--muted); text-shadow: none; }
+
+  .verdict {
+    margin-top: 10px;
+    font-size: 15px;
+    line-height: 1.75;
+    color: #e9ded2;
+  }
+
+  /* 摸鱼指数 */
+  .meter { margin-top: 22px; text-align: left; }
+  .meter-head {
+    display: flex; justify-content: space-between;
+    font-size: 12px; color: var(--muted); margin-bottom: 8px;
+    letter-spacing: 1px;
+  }
+  .meter-head b { color: var(--hot); font-size: 14px; }
+  .bar {
+    height: 10px; border-radius: 999px;
+    background: rgba(255,255,255,.07);
+    overflow: hidden;
+  }
+  .bar span {
+    display: block; height: 100%; width: 0;
+    border-radius: 999px;
+    background: linear-gradient(90deg, #ffc857, #ff7a59);
+    transition: width 1.4s cubic-bezier(.2,.9,.2,1);
+  }
+
+  /* 四宫格 */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 12px;
+    margin-top: 22px;
+    text-align: left;
+  }
+  .cell {
+    background: rgba(255,255,255,.045);
+    border: 1px solid rgba(255,255,255,.06);
+    border-radius: 16px;
+    padding: 14px 16px;
+  }
+  .cell .k {
+    font-size: 11px; letter-spacing: 2px; color: var(--muted);
+    display: block; margin-bottom: 6px;
+  }
+  .cell .v { font-size: 14px; line-height: 1.6; }
+  .cell.good .v { color: #7ee2a8; }
+  .cell.bad  .v { color: #ff8f8f; }
+
+  .footer-note {
+    margin-top: 22px;
+    font-size: 12px;
+    color: #6f655c;
+    line-height: 1.8;
+  }
+
+  /* ---------- 按钮 ---------- */
+  .btn {
+    margin-top: 28px;
+    width: 100%;
+    border: 0;
+    border-radius: 999px;
+    padding: 17px 20px;
+    font-size: 16px;
+    font-weight: 700;
+    letter-spacing: 1px;
+    color: #241206;
+    cursor: pointer;
+    background: linear-gradient(100deg, #ffd166, #ff7a59);
+    box-shadow: 0 14px 34px rgba(255,122,89,.32);
+    transition: transform .18s, box-shadow .18s, filter .18s;
+    font-family: inherit;
+  }
+  .btn:hover { transform: translateY(-2px); box-shadow: 0 20px 40px rgba(255,122,89,.42); }
+  .btn:active { transform: translateY(1px) scale(.995); }
+  .btn:disabled { filter: grayscale(.35) brightness(.85); cursor: wait; transform: none; }
+
+  .ghost {
+    position: fixed;
+    right: 22px; bottom: 22px;
+    z-index: 30;
+    border: 1px solid rgba(255,255,255,.15);
+    background: rgba(20,16,16,.72);
+    color: #ffd9cd;
+    font-family: inherit;
+    font-size: 13px;
+    letter-spacing: 1px;
+    padding: 12px 18px;
+    border-radius: 999px;
+    cursor: pointer;
+    backdrop-filter: blur(10px);
+    transition: .2s;
+  }
+  .ghost:hover { background: rgba(255,122,89,.2); border-color: rgba(255,122,89,.5); }
+
+  /* ---------- 老板键伪装层 ---------- */
+  #spreadsheet {
+    position: fixed;
+    inset: 0;
+    z-index: 999;
+    background: #f3f3f3;
+    display: none;
+    flex-direction: column;
+    font-family: "Segoe UI", "Microsoft YaHei", sans-serif;
+    color: #222;
+  }
+  #spreadsheet.on { display: flex; }
+
+  .xl-titlebar {
+    background: #217346;
+    color: #fff;
+    font-size: 12px;
+    padding: 8px 14px;
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .xl-titlebar .dots span {
+    display: inline-block; width: 9px; height: 9px;
+    border-radius: 50%; background: rgba(255,255,255,.55);
+    margin-right: 6px;
+  }
+  .xl-ribbon {
+    background: #f9f9f9;
+    border-bottom: 1px solid #d8d8d8;
+    font-size: 12px;
+    color: #444;
+    display: flex;
+    gap: 18px;
+    padding: 7px 16px;
+  }
+  .xl-ribbon span.active { color: #217346; font-weight: 700; border-bottom: 2px solid #217346; padding-bottom: 4px; }
+  .xl-formula {
+    background: #fff;
+    border-bottom: 1px solid #d8d8d8;
+    font-size: 12px;
+    padding: 5px 12px;
+    color: #555;
+    display: flex;
+    gap: 10px;
+    align-items: center;
+  }
+  .xl-formula .box { flex: 1; color: #333; }
+  .xl-grid-wrap { flex: 1; overflow: auto; background: #fff; }
+  table.xl {
+    border-collapse: collapse;
+    font-size: 12.5px;
+    width: 100%;
+    min-width: 900px;
+  }
+  table.xl th {
+    background: #e9e9e9;
+    border: 1px solid #ccc;
+    font-weight: 500;
+    color: #555;
+    padding: 3px 6px;
+    position: sticky; top: 0;
+  }
+  table.xl td {
+    border: 1px solid #e0e0e0;
+    padding: 5px 9px;
+    white-space: nowrap;
+    color: #333;
+  }
+  table.xl tr:nth-child(even) td { background: #fbfbfb; }
+  table.xl td.focus {
+    outline: 2px solid #217346;
+    outline-offset: -2px;
+    background: #eaf4ee !important;
+  }
+  table.xl td.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .xl-tabs {
+    background: #f3f3f3;
+    border-top: 1px solid #ccc;
+    font-size: 12px;
+    color: #444;
+    padding: 6px 14px;
+    display: flex; gap: 16px;
+  }
+  .xl-tabs span.on { background: #fff; border: 1px solid #ccc; border-bottom: 1px solid #fff; padding: 2px 12px; margin-top: -4px; color: #217346; font-weight: 600; }
+  .escape-hint {
+    position: fixed; left: 50%; bottom: 46px;
+    transform: translateX(-50%);
+    font-size: 11px;
+    color: #bdbdbd;
+    opacity: 0;
+    z-index: 1000;
+    transition: opacity .5s;
+    letter-spacing: 1px;
+  }
+  .escape-hint.on { opacity: 1; }
+
+  /* 提示条 */
+  .toast {
+    position: fixed;
+    left: 50%; bottom: 90px;
+    transform: translate(-50%, 16px);
+    background: rgba(255,255,255,.94);
+    color: #2b1a12;
+    font-size: 13px;
+    padding: 11px 20px;
+    border-radius: 999px;
+    opacity: 0;
+    pointer-events: none;
+    transition: .35s;
+    z-index: 1001;
+    box-shadow: 0 12px 30px rgba(0,0,0,.3);
+  }
+  .toast.on { opacity: 1; transform: translate(-50%, 0); }
+
+  @media (max-width: 480px) {
+    .card { padding: 32px 22px 26px; border-radius: 24px; }
+    h1 { font-size: 24px; }
+    .level { font-size: 34px; }
+    .grid { grid-template-columns: 1fr; }
+    .timer { top: 12px; right: 12px; font-size: 11px; padding: 5px 10px; }
+  }
+</style>
+</head>
+<body>
+
+  <div class="floaty" style="top:12%;left:8%;animation-delay:0s">🐟</div>
+  <div class="floaty" style="top:72%;left:5%;animation-delay:-4s;font-size:34px">☕</div>
+  <div class="floaty" style="top:22%;right:9%;animation-delay:-7s;font-size:32px">💤</div>
+  <div class="floaty" style="top:78%;right:12%;animation-delay:-2s">📊</div>
+  <div class="floaty" style="top:46%;left:2%;animation-delay:-9s;font-size:24px">🐠</div>
+
+  <div class="timer">今日摸鱼时长 <b id="clock">00:00</b></div>
+
+  <main class="card">
+    <span class="badge">打工人玄学中心 · 第 7 号办公室</span>
+    <h1>今日<em>摸鱼运势</em>播报</h1>
+    <p class="sub">输入无需任何信息，玄学自动对接你司组织架构。<br>本系统预测准确率高达 0%，但情绪价值拉满。</p>
+
+    <section class="result" id="result">
+      <div class="level" id="level">大吉</div>
+      <p class="verdict" id="verdict"></p>
+
+      <div class="meter">
+        <div class="meter-head"><span>摸鱼指数</span><b id="meterVal">0%</b></div>
+        <div class="bar"><span id="meterBar"></span></div>
+      </div>
+
+      <div class="grid">
+        <div class="cell good"><span class="k">宜</span><div class="v" id="do">—</div></div>
+        <div class="cell bad"><span class="k">忌</span><div class="v" id="dont">—</div></div>
+        <div class="cell"><span class="k">幸运零食</span><div class="v" id="snack">—</div></div>
+        <div class="cell"><span class="k">老板心情</span><div class="v" id="boss">—</div></div>
+      </div>
+
+      <p class="footer-note" id="quote"></p>
+    </section>
+
+    <button class="btn" id="drawBtn">测一测我今天的命</button>
+    <p class="footer-note">空格键 = 再测一次 · 右下角 = 老板来了</p>
+  </main>
+
+  <button class="ghost" id="panicBtn">老板来了！</button>
+
+  <!-- 伪装成 Excel 的摸鱼保护层 -->
+  <div id="spreadsheet">
+    <div class="xl-titlebar">
+      <span class="dots"><span></span><span></span><span></span></span>
+      <span>工作簿1 - Excel 兼容模式</span>
+      <span style="margin-left:auto;opacity:.75">已保存 · 刚刚</span>
+    </div>
+    <div class="xl-ribbon">
+      <span class="active">开始</span><span>插入</span><span>页面布局</span><span>公式</span><span>数据</span><span>审阅</span><span>视图</span>
+    </div>
+    <div class="xl-formula">
+      <span style="font-weight:600;color:#217346" id="xlCellRef">D7</span>
+      <span class="box" id="xlFormula">=VLOOKUP(A7,项目总表!A:G,4,FALSE)</span>
+    </div>
+    <div class="xl-grid-wrap">
+      <table class="xl">
+        <thead>
+          <tr>
+            <th style="width:52px">序号</th>
+            <th>项目名称</th>
+            <th>负责人</th>
+            <th>进度</th>
+            <th>预算(元)</th>
+            <th>风险等级</th>
+            <th>备注</th>
+          </tr>
+        </thead>
+        <tbody id="xlBody"></tbody>
+      </table>
+    </div>
+    <div class="xl-tabs">
+      <span class="on">项目总表</span><span>Q4 预算</span><span>会议纪要</span><span>复盘</span>
+    </div>
+  </div>
+  <div class="escape-hint" id="escapeHint">按 Esc 逃回摸鱼现场</div>
+
+  <div class="toast" id="toast"></div>
+
+<script>
+(function () {
+  'use strict';
+
+  var $ = function (id) { return document.getElementById(id); };
+
+  /* ---------------- 文案池 ---------------- */
+  var levels = [
+    { name: '大吉', color: '#ffd166' },
+    { name: '中吉', color: '#7ee2a8' },
+    { name: '小吉', color: '#8fd3ff' },
+    { name: '平',   color: '#e0d5c8' },
+    { name: '小凶', color: '#ffb37a' },
+    { name: '大凶', color: '#ff8f8f' }
+  ];
+
+  var verdicts = [
+    '老板今天开会长达四小时，办公室的自由之风将吹拂你整整一个下午。',
+    '领导出差去了，但群消息会 @ 你三次。请保持微笑，笑到第三次。',
+    '你摸鱼十分钟，回消息一条，收支基本平衡，属于健康摸鱼。',
+    '今日宜假装很忙。重点不是干了什么，而是让别人看见你在干什么。',
+    '打印机将在 14:32 卡纸，而你会被叫去修。请提前练习拧螺丝的表情。',
+    '老板座位就在你背后，且他今天没开空调——别回头，用余光活着。',
+    '今天你的工位是风水宝地：背后无眼，左右无人，前方只有一杯凉透的咖啡。',
+    '同事将带来一盒喜糖，你的下午茶有着落了，但你有三个会要开。',
+    '领导临时拉你进一个群，群名叫「紧急对接」。玄学显示：并不紧急。',
+    '今天的你格外有话可说，但请忍住，评论区不是你的主场。'
+  ];
+
+  var dos = [
+    '带薪上厕所两次', '对着屏幕缓慢点头', '打开 Excel 并皱眉',
+    '用鼠标疯狂滚动长文档', '认真转笔三分钟', '把旧文档改名成 最终版V3_真的最终',
+    '给同事发一个意味深长的表情包', '假装在记会议纪要', '戴着耳机但其实没放东西'
+  ];
+
+  var donts = [
+    '在群里抢着发表情', '大声叹气（声音会穿过两个工位）',
+    '会议中打哈欠被投影拍到', '说「这个很简单」然后被指定去做',
+    '在老板经过时锁屏，显得很可疑', '中午吃蒜，下午开会',
+    '把摸鱼页面放在第二个显示器上', '承诺「今天下班前给你」'
+  ];
+
+  var snacks = [
+    '隔夜的美式咖啡', '抽屉里半包受潮饼干', '隔壁部门发的喜糖',
+    '自动贩卖机最后一包辣条', '老板桌上那盒薄荷糖（不建议）',
+    '行政姐姐的橘子', '同事出差带回来的特产（快过期）'
+  ];
+
+  var bossMood = [
+    '晴天 · 可能在酝酿表扬', '多云 · 转雷阵雨只需一句话',
+    '雷阵雨 · 请勿靠近走廊', '台风 · 建议全天降噪',
+    '晴转多云 · 取决于你交的东西'
+  ];
+
+  var quotes = [
+    '本预测由办公室空调风向、咖啡浓度和邻座键盘声共同生成。',
+    '运势仅供心理按摩，工位仍需自己坐。',
+    '如果今天很难，就把今天过成两半：上半场好好活，下半场等下班。',
+    '摸鱼不是懒惰，是给大脑留一条回城的缝。',
+    '宇宙不回应，但打卡机回应。'
+  ];
+
+  var rollWords = ['大吉','中吉','小吉','平','小凶','大凶','？？？','玄学加载中','再等等','看缘分'];
+
+  function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+  function randInt(a, b) { return Math.floor(Math.random() * (b - a + 1)) + a; }
+
+  /* ---------------- 抽签 ---------------- */
+  var rolling = false;
+
+  function draw() {
+    if (rolling) return;
+    rolling = true;
+
+    var btn = $('drawBtn');
+    btn.disabled = true;
+    btn.textContent = '玄学正在运转…';
+
+    var result = $('result');
+    var levelEl = $('level');
+    result.classList.add('show');
+    levelEl.classList.add('rolling');
+
+    // 摸鱼指数先清空
+    $('meterBar').style.width = '0%';
+    $('meterVal').textContent = '0%';
+
+    var ticks = 0;
+    var timer = setInterval(function () {
+      levelEl.textContent = pick(rollWords);
+      ticks++;
+      if (ticks > 16) {
+        clearInterval(timer);
+        settle(btn);
+      }
+    }, 70);
+  }
+
+  function settle(btn) {
+    var level = levels[randInt(0, levels.length - 1)];
+    var levelEl = $('level');
+    levelEl.classList.remove('rolling');
+    levelEl.textContent = level.name;
+    levelEl.style.color = level.color;
+    levelEl.style.textShadow = '0 8px 34px ' + level.color + '55';
+
+    $('verdict').textContent = pick(verdicts);
+    $('do').textContent = pick(dos);
+    $('dont').textContent = pick(donts);
+    $('snack').textContent = pick(snacks);
+    $('boss').textContent = pick(bossMood);
+    $('quote').textContent = pick(quotes);
+
+    var pct = randInt(8, 99);
+    $('meterVal').textContent = pct + '%';
+    setTimeout(function () { $('meterBar').style.width = pct + '%'; }, 60);
+
+    btn.disabled = false;
+    btn.textContent = '再测一次（换个人生）';
+    rolling = false;
+  }
+
+  $('drawBtn').addEventListener('click', draw);
+
+  document.addEventListener('keydown', function (e) {
+    if (e.code === 'Space') {
+      e.preventDefault();
+      draw();
+    }
+    if (e.code === 'Escape') {
+      hideSpreadsheet();
+    }
+  });
+
+  /* ---------------- 摸鱼计时 ---------------- */
+  var start = Date.now();
+  setInterval(function () {
+    var s = Math.floor((Date.now() - start) / 1000);
+    var mm = String(Math.floor(s / 60)).padStart(2, '0');
+    var ss = String(s % 60).padStart(2, '0');
+    $('clock').textContent = mm + ':' + ss;
+  }, 1000);
+
+  /* ---------------- 老板键 ---------------- */
+  var projects = [
+    '华东区渠道拓展方案', '客户满意度季度调研', 'Q4 经营复盘材料', '供应链成本优化',
+    '新员工入职培训体系', '官网改版视觉评审', '数据看板底层搭建', '年度预算编制',
+    '门店陈列标准升级', '会员积分规则调整', '客服话术手册修订', '竞品价格监测',
+    '仓储周转率改善', '品牌联名活动筹备', '内部流程线上化', '安全合规自查'
+  ];
+  var people = ['张伟', '李静', '王磊', '陈晓', '刘洋', '赵敏', '孙鹏', '周婷'];
+  var risks = ['低', '中', '中', '高', '待评估'];
+  var notes = [
+    '待补充数据', '已同步相关方', '本周五前提交', '评审中，暂缓推进',
+    '预算需二次确认', '按计划执行', '与法务确认条款', '—'
+  ];
+
+  function buildSheet() {
+    var body = $('xlBody');
+    var html = '';
+    for (var i = 1; i <= 26; i++) {
+      var prog = randInt(10, 100);
+      var risk = pick(risks);
+      html += '<tr>' +
+        '<td class="num">' + i + '</td>' +
+        '<td>' + pick(projects) + '</td>' +
+        '<td>' + pick(people) + '</td>' +
+        '<td class="num">' + prog + '%</td>' +
+        '<td class="num">' + (randInt(20, 900) * 1000).toLocaleString() + '</td>' +
+        '<td>' + risk + '</td>' +
+        '<td>' + pick(notes) + '</td>' +
+      '</tr>';
+    }
+    body.innerHTML = html;
+
+    // 随机给一个单元格打上"选中"效果
+    var tds = body.querySelectorAll('td');
+    if (tds.length) {
+      var t = tds[randInt(0, tds.length - 1)];
+      t.classList.add('focus');
+    }
+    $('xlCellRef').textContent = 'D' + randInt(2, 27);
+  }
+
+  var hintTimer = null;
+
+  function showSpreadsheet() {
+    buildSheet();
+    $('spreadsheet').classList.add('on');
+    $('escapeHint').classList.remove('on');
+    clearTimeout(hintTimer);
+    hintTimer = setTimeout(function () {
+      // 慌乱中偷偷冒出来的提示
+      $('escapeHint').classList.add('on');
+    }, 4000);
+  }
+
+  function hideSpreadsheet() {
+    if (!$('spreadsheet').classList.contains('on')) return;
+    $('spreadsheet').classList.remove('on');
+    $('escapeHint').classList.remove('on');
+    clearTimeout(hintTimer);
+    toast('危机解除，继续摸鱼。');
+  }
+
+  $('panicBtn').addEventListener('click', showSpreadsheet);
+
+  /* ---------------- 轻提示 ---------------- */
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(function () { t.classList.remove('on'); }, 1800);
+  }
+})();
+</script>
+</body>
+</html>
